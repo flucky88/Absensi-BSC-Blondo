@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1b1250">
+<title>Absensi Karyawan Mitra – LC Karaoke BSC Blondo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<!-- Library PDF (hanya ini yang butuh internet) -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+<style>
+/* ===== WARNA: ubah di sini kalau ingin ganti tema ===== */
+:root{--ink:#16103f;--violet:#4a2fbd;--blue:#2f55d4;--bg:#f1f0fa;--line:#e2e0f3;--yel:#ffc62e;--yel2:#fff3c4;--bad:#d64045;--mute:#6b6892}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+body{margin:0;font-family:Poppins,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;padding-bottom:96px}
+button{font:inherit;cursor:pointer;border:0}
+.wrap{max-width:1100px;margin:0 auto;padding:12px}
+
+/* Header sticky */
+.top{position:sticky;top:0;z-index:30;display:flex;align-items:center;gap:10px;padding:10px 14px;color:#fff;background:linear-gradient(135deg,#1b1250,#3a2a9f 60%,#2f55d4);box-shadow:0 2px 12px #16103f55}
+.top .t{flex:1;min-width:0}
+.top b{display:block;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.top small{color:#ffe08a;font-size:12px}
+.saved{font-size:11px;background:#ffffff26;padding:4px 10px;border-radius:99px;opacity:0;transition:opacity .3s;white-space:nowrap}
+.saved.on{opacity:1}
+
+/* Kartu profil */
+.prof{display:flex;gap:14px;align-items:center;color:#fff;border-radius:20px;padding:16px;background:linear-gradient(135deg,#1b1250,#4a2fbd)}
+.logo{flex:none;width:62px;height:62px;border-radius:18px;background:var(--yel);display:grid;place-items:center;font-size:32px;box-shadow:0 6px 16px #0006}
+.prof h1{margin:0;font-size:18px;line-height:1.25}
+.prof p{margin:3px 0 0;font-size:12.5px;color:#d9d5ff}
+.tag{display:inline-block;margin-top:8px;background:var(--yel);color:var(--ink);font-weight:600;font-size:11.5px;padding:3px 10px;border-radius:99px}
+
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:12px}
+.lbl{display:block;font-size:12.5px;font-weight:600;color:var(--mute);margin-bottom:6px}
+.prow{display:flex;gap:8px}
+.sel{flex:1;min-width:0;height:50px;font:inherit;font-weight:600;border:2px solid var(--line);border-radius:12px;padding:0 10px;background:#fff;color:var(--ink)}
+.nav{flex:none;width:50px;height:50px;border-radius:12px;background:var(--violet);color:#fff;font-size:24px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.st{background:#fff;border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.st b{display:block;font-size:22px;color:var(--violet);line-height:1.2}
+.st span{font-size:11px;color:var(--mute)}
+.note{margin:12px 0;background:var(--yel2);border-left:4px solid var(--yel);border-radius:10px;padding:10px 12px;font-size:12.5px}
+.note.warn{background:#ffe3e4;border-color:var(--bad)}
+
+/* Tabel absensi */
+.tw{overflow:auto;max-height:calc(100vh - 150px);min-height:320px;border-radius:14px;border:1px solid var(--line);background:#fff;-webkit-overflow-scrolling:touch}
+.ab{border-collapse:separate;border-spacing:0;width:100%;min-width:740px}
+.ab th,.ab td{border-bottom:1px solid var(--line);text-align:center;padding:0}
+.ab thead th{position:sticky;top:0;z-index:3;min-width:66px;background:var(--ink);color:#fff;font-size:11.5px;font-weight:600;padding:8px 4px}
+.ab thead th small{display:block;font-weight:400;color:#ffe08a;font-size:10.5px;white-space:nowrap}
+.ab thead th.today{background:var(--violet)}
+.s1{position:sticky;left:0;z-index:2;width:40px;min-width:40px!important;background:#fff;font-size:12px;color:var(--mute)}
+.s2{position:sticky;left:40px;z-index:2;width:140px;min-width:140px!important;background:#fff;box-shadow:2px 0 4px #16103f14}
+.ab thead th.s1,.ab thead th.s2{z-index:5;color:#fff}
+.ab tbody tr:nth-child(even) td{background:#f7f6fe}
+.ab tbody td.today{background:var(--yel2)!important}
+.nm{width:100%;height:50px;border:0;background:transparent;font:inherit;font-weight:600;font-size:14px;text-transform:uppercase;padding:0 8px;color:var(--ink);outline:0}
+.nm::placeholder{color:#b3afd6;font-weight:400;text-transform:none}
+.nm:focus{background:#fff8dc;box-shadow:inset 0 -3px 0 var(--yel)}
+.cb{display:flex;justify-content:center;align-items:center;height:50px;cursor:pointer}
+.cb input{-webkit-appearance:none;appearance:none;width:30px;height:30px;margin:0;border:2px solid #b9b5de;border-radius:9px;background:#fff center/20px no-repeat;transition:background-color .12s}
+.cb input:checked{background-color:var(--violet);border-color:var(--violet);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.5l4.5 4.5L19 7.5' fill='none' stroke='%23ffc62e' stroke-width='3.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")}
+.cb input:disabled{opacity:.3;cursor:not-allowed}
+.cb input:focus-visible,.btn:focus-visible,.nav:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.ab td.tot{font-weight:700;color:var(--violet);min-width:70px}
+.ab thead th.tot2{min-width:78px}
+.act{display:none}
+body.edit .act{display:table-cell;min-width:136px}
+.ib{width:38px;height:38px;margin:0 2px;border-radius:10px;background:#ece9ff;color:var(--violet);font-size:15px}
+.ib.del{background:#ffe3e4;color:var(--bad)}
+.ab tfoot td{position:sticky;bottom:0;z-index:3;background:var(--ink);color:#fff;font-weight:700;padding:12px 4px;border:0}
+.ab tfoot td.fl{left:0;z-index:5;text-align:left;padding-left:12px;font-size:12.5px}
+.ab tfoot td.g{background:var(--yel);color:var(--ink);font-size:16px}
+.empty{padding:28px 12px;color:var(--mute);font-size:13px}
+
+/* Tombol */
+.btn{flex:1;min-height:50px;border-radius:14px;font-weight:600;font-size:14px;padding:0 10px;background:#ece9ff;color:var(--violet);display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.btn.p{background:var(--yel);color:var(--ink)}
+.btn.d{background:var(--violet);color:#fff}
+.btn.dg{background:var(--bad);color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.card h3{margin:0 0 10px;font-size:15px}
+.bar{position:fixed;left:0;right:0;bottom:0;z-index:40;display:flex;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(8px);border-top:1px solid var(--line)}
+.foot{text-align:center;font-size:11.5px;color:var(--mute);margin:16px 0}
+
+/* Dialog konfirmasi & notifikasi */
+.ov{position:fixed;inset:0;z-index:100;display:none;place-items:center;padding:20px;background:#16103f99}
+.ov.on{display:grid}
+.dlg{background:#fff;border-radius:20px;padding:20px;max-width:380px;width:100%}
+.dlg h4{margin:0 0 6px;font-size:17px}
+.dlg p{margin:0 0 16px;font-size:13.5px;color:var(--mute);line-height:1.5}
+.dlg .row{display:flex;gap:8px}
+.toast{position:fixed;left:50%;bottom:92px;z-index:120;transform:translate(-50%,16px);max-width:90vw;background:var(--ink);color:#fff;padding:12px 18px;border-radius:14px;font-size:13.5px;text-align:center;opacity:0;pointer-events:none;transition:.25s}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.toast.err{background:var(--bad)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (min-width:700px){.grid2{grid-template-columns:repeat(4,1fr)}}
+
+/* ===== LAPORAN (dipakai PDF & Cetak) ===== */
+#printHost{position:absolute;left:-99999px;top:0}
+#rpt{width:1040px;background:#fff;color:#111;font-family:Arial,Helvetica,sans-serif}
+.r-head{display:flex;align-items:center;gap:14px;border-bottom:4px solid #4a2fbd;padding-bottom:10px}
+.r-logo{width:56px;height:56px;border-radius:14px;background:#ffc62e;display:flex;align-items:center;justify-content:center;font-size:30px}
+.r-head h2{margin:0;font-size:22px;color:#16103f}
+.r-head p{margin:2px 0 0;font-size:12px;color:#444}
+.r-title{text-align:center;font-weight:700;font-size:16px;margin:14px 0 2px;color:#16103f}
+.r-per{text-align:center;font-size:13px;margin-bottom:10px}
+.r-t{width:100%;border-collapse:collapse;font-size:11.5px}
+.r-t th{background:#2c1f78;color:#fff;padding:6px 4px;border:1px solid #2c1f78}
+.r-t th small{display:block;font-weight:400;color:#ffe08a;font-size:9.5px}
+.r-t td{border:1px solid #cfcbea;padding:4px;text-align:center;height:22px}
+.r-t td.n{text-align:left;padding-left:8px;font-weight:700}
+.r-t tbody tr:nth-child(even) td{background:#f1effc}
+.r-t td.ck{color:#4a2fbd;font-weight:700;font-size:14px}
+.r-t tfoot td{background:#ffc62e;font-weight:700;border-color:#e0a800}
+.r-t th:nth-child(1){width:34px}.r-t th:nth-child(2){width:190px}
+.r-gt{text-align:right;margin-top:8px;font-size:13px}
+.sign{display:flex;justify-content:space-around;margin-top:26px}
+.sign div{width:260px;text-align:center;font-size:12px}
+.sign i{display:block;height:64px;border-bottom:1px solid #222}
+.r-foot{margin-top:18px;border-top:1px solid #ccc;padding-top:6px;text-align:center;font-size:10.5px;color:#666}
+@media print{
+  @page{size:A4 landscape;margin:8mm}
+  body{background:#fff;padding:0}
+  body>*:not(#printHost){display:none!important}
+  #printHost{position:static!important}
+  #rpt{width:100%!important}
+  .r-t thead{display:table-header-group}
+  .r-t tr,.sign{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <span style="font-size:24px">🎤</span>
+  <div class="t"><b>LC KARAOKE BSC BLONDO</b><small id="hPeriode"></small></div>
+  <span class="saved" id="saved">Tersimpan otomatis ✓</span>
+</header>
+
+<main class="wrap">
+  <!-- Profil perusahaan (alamat & nama bisa diubah di bagian KONSTANTA pada script) -->
+  <section class="prof">
+    <div class="logo">🎤</div>
+    <div>
+      <h1>LC KARAOKE BSC BLONDO</h1>
+      <p id="pAlamat"></p>
+      <p>Karaoke / Hiburan</p>
+      <span class="tag">Sistem Absensi Karyawan Mitra</span>
+    </div>
+  </section>
+
+  <section class="card">
+    <label class="lbl" for="per">Periode mingguan (Senin–Minggu)</label>
+    <div class="prow">
+      <button class="nav" id="prev" aria-label="Minggu sebelumnya">‹</button>
+      <select class="sel" id="per"></select>
+      <button class="nav" id="next" aria-label="Minggu berikutnya">›</button>
+    </div>
+  </section>
+
+  <div class="stats">
+    <div class="st"><b id="sNama">0</b><span>Jumlah nama</span></div>
+    <div class="st"><b id="sTotal">0</b><span>Total hadir minggu ini</span></div>
+    <div class="st"><b id="sHari">–</b><span>Hadir hari ini</span></div>
+  </div>
+
+  <div class="note" id="note">💾 Data tersimpan di browser HP ini. Lakukan backup rutin agar aman. <b id="lastBk"></b></div>
+
+  <div class="tw">
+    <table class="ab">
+      <thead id="thead"></thead>
+      <tbody id="tbody"></tbody>
+      <tfoot id="tfoot"></tfoot>
+    </table>
+  </div>
+
+  <section class="card">
+    <h3>Cadangan data &amp; laporan</h3>
+    <div class="grid2">
+      <button class="btn d" id="bBackup">💾 Backup Data (Export File)</button>
+      <button class="btn" id="bRestore">📂 Restore Data (Import File)</button>
+      <button class="btn" id="bCsv">📊 Export ke Excel/CSV</button>
+      <button class="btn" id="bPrint">🖨️ Cetak / Print</button>
+    </div>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </section>
+  <p class="foot">LC Karaoke BSC Blondo · Absensi Karyawan Mitra</p>
+</main>
+
+<nav class="bar">
+  <button class="btn p" id="bAdd">＋ Tambah Nama Baru</button>
+  <button class="btn" id="bEdit">⚙️ Atur</button>
+  <button class="btn d" id="bPdf">📄 PDF</button>
+</nav>
+
+<div class="ov" id="ov"><div class="dlg" role="alertdialog" aria-modal="true">
+  <h4 id="dT"></h4><p id="dM"></p>
+  <div class="row"><button class="btn" id="dN">Batal</button><button class="btn d" id="dY">OK</button></div>
+</div></div>
+<div class="toast" id="toast" role="status"></div>
+<div id="printHost" aria-hidden="true"><div id="rpt"></div></div>
+
+<script>
+(function(){
+'use strict';
+
+/* ================= KONSTANTA (aman diubah) ================= */
+const KEY  = 'absensi_lc_blondo_v1';            // kunci penyimpanan data
+const BKEY = 'absensi_lc_blondo_backup_terakhir';
+const PERUSAHAAN = 'LC Karaoke BSC Blondo';
+const ALAMAT = 'Jl. Magelang–Jogja KM 7, Blondo, Kabupaten Magelang';
+const JUMLAH_BARIS_AWAL = 50;                   // jumlah baris default
+const JUMLAH_MINGGU = 104;                      // periode dibuat 2 tahun (mulai 2 Nov 2026)
+const NAMA_DEFAULT = ['CLARA','ADEL','ANGGI','AULIA','AYU','CACA','CANDY','CRISTIN','ECCA','FAFA','GALUH','GANDIS','IKE','JASMINE','LEA','LINDA','LISTIA','MAYANG','MESYA','NANA','NANDA','NELLA','NISA','OKTA','PUPUT','PUTRI','RERE','SEPTI','SILA','TINA','VIO','VITA'];
+
+const HARI = ['Senin','Selasa','Rabu','Kamis','Jumat','Sabtu','Minggu'];
+const BLN  = ['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'];
+const BS   = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+const today = () => { const t = new Date(); t.setHours(0,0,0,0); return t; };
+const ymd = d => d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const fmtShort = d => d.getDate()+' '+BS[d.getMonth()]+' '+d.getFullYear();
+const fmtLong  = d => d.getDate()+' '+BLN[d.getMonth()]+' '+d.getFullYear();
+
+/* ================= PERIODE MINGGUAN ================= */
+const PERIODS = [];
+for (let i = 0; i < JUMLAH_MINGGU; i++) {
+  const s = new Date(2026, 10, 2 + i*7), e = new Date(2026, 10, 2 + i*7 + 6);
+  let label;
+  if (s.getMonth() === e.getMonth()) label = s.getDate()+' - '+e.getDate()+' '+BLN[e.getMonth()]+' '+e.getFullYear();
+  else if (s.getFullYear() === e.getFullYear()) label = s.getDate()+' '+BLN[s.getMonth()]+' - '+e.getDate()+' '+BLN[e.getMonth()]+' '+e.getFullYear();
+  else label = fmtLong(s)+' - '+fmtLong(e);
+  PERIODS.push({label, start:s, end:e});
+}
+const dayDate = (p,d) => new Date(p.start.getFullYear(), p.start.getMonth(), p.start.getDate()+d);
+function periodeSekarang(){
+  const t = today();
+  const p = PERIODS.find(p => t >= p.start && t <= p.end);
+  return (p || (t > PERIODS[PERIODS.length-1].end ? PERIODS[PERIODS.length-1] : PERIODS[0])).label;
+}
+
+/* ================= DATA ================= */
+// Bentuk data = bentuk file backup:
+// { perusahaan, alamat, periodeAktif, karyawan:[{nama, hadir:{ "21 - 27 Desember 2026":[7 true/false] }}] }
+// Periode yang belum pernah dicentang dianggap 7x false (otomatis).
+function defaultDb(){
+  return { perusahaan:PERUSAHAAN, alamat:ALAMAT, periodeAktif:periodeSekarang(),
+    karyawan: Array.from({length:JUMLAH_BARIS_AWAL}, (_,i) => ({nama:NAMA_DEFAULT[i]||'', hadir:{}})) };
+}
+// Validasi + pembersihan data (dipakai saat load & import)
+function clean(o){
+  if (!o || typeof o !== 'object' || !Array.isArray(o.karyawan)) throw new Error('Struktur tidak sesuai: daftar "karyawan" tidak ditemukan.');
+  const k = o.karyawan.map((r,i) => {
+    if (!r || typeof r !== 'object') throw new Error('Data karyawan nomor '+(i+1)+' rusak.');
+    const src = (r.hadir && typeof r.hadir === 'object' && !Array.isArray(r.hadir)) ? r.hadir : {}, h = {};
+    for (const p in src) {
+      if (!Array.isArray(src[p])) throw new Error('Data kehadiran "'+(r.nama||i+1)+'" pada periode '+p+' rusak.');
+      h[p] = Array.from({length:7}, (_,d) => src[p][d] === true);
+    }
+    return {nama: String(r.nama == null ? '' : r.nama).toUpperCase().trim().slice(0,40), hadir:h};
+  });
+  return { perusahaan: typeof o.perusahaan === 'string' ? o.perusahaan : PERUSAHAAN,
+           alamat: typeof o.alamat === 'string' ? o.alamat : ALAMAT,
+           periodeAktif: PERIODS.some(p => p.label === o.periodeAktif) ? o.periodeAktif : periodeSekarang(),
+           karyawan:k };
+}
+function load(){
+  let raw = null;
+  try {
+    raw = localStorage.getItem(KEY);
+    if (raw) return clean(JSON.parse(raw));
+  } catch(e) {
+    console.warn(e);
+    try { if (raw) localStorage.setItem(KEY+'_rusak', raw); } catch(_){}   // simpan salinan data rusak
+  }
+  return defaultDb();
+}
+let db = load();
+let tc = -1; // indeks kolom hari ini pada periode aktif (-1 jika tidak ada)
+
+/* ================= PENYIMPANAN OTOMATIS ================= */
+let st;
+function queueSave(){ clearTimeout(st); st = setTimeout(save, 250); }
+function save(){
+  clearTimeout(st);
+  try {
+    localStorage.setItem(KEY, JSON.stringify(db));
+    const s = $('#saved'); s.classList.add('on');
+    clearTimeout(save.t); save.t = setTimeout(() => s.classList.remove('on'), 1600);
+  } catch(e) { toast('Gagal menyimpan: penyimpanan browser penuh atau dimatikan. Segera Backup data!', 'err'); }
+}
+addEventListener('pagehide', save);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); });
+
+/* ================= UI KECIL ================= */
+function toast(m, type){
+  const t = $('#toast'); t.textContent = m; t.className = 'toast on' + (type === 'err' ? ' err' : '');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('on'), type === 'err' ? 4800 : 2300);
+}
+function ask(title, msg, okText, danger){
+  return new Promise(res => {
+    const ov = $('#ov'), y = $('#dY'), n = $('#dN');
+    $('#dT').textContent = title; $('#dM').textContent = msg;
+    y.textContent = okText; y.className = 'btn ' + (danger ? 'dg' : 'd');
+    const end = v => { ov.classList.remove('on'); y.onclick = n.onclick = null; res(v); };
+    y.onclick = () => end(true); n.onclick = () => end(false);
+    ov.classList.add('on');
+  });
+}
+function download(name, text, type){
+  const u = URL.createObjectURL(new Blob([text], {type}));
+  const a = document.createElement('a'); a.href = u; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 3000);
+}
+
+/* ================= RENDER ================= */
+const curP = () => PERIODS.find(p => p.label === db.periodeAktif) || PERIODS[0];
+const isNamed = r => r.nama.trim() !== '';
+
+function render(){
+  const p = curP(), t = today();
+  db.periodeAktif = p.label;
+  tc = (t >= p.start && t <= p.end) ? Math.round((t - p.start)/864e5) : -1;
+  $('#hPeriode').textContent = p.label;
+  $('#pAlamat').textContent = db.alamat;
+  $('#per').value = p.label;
+
+  $('#thead').innerHTML = '<tr><th class="s1">NO</th><th class="s2">NAMA</th>' +
+    HARI.map((h,d) => '<th class="'+(d===tc?'today':'')+'">'+h.toUpperCase()+'<small>'+fmtShort(dayDate(p,d))+'</small></th>').join('') +
+    '<th class="tot2">TOTAL HADIR</th><th class="act">AKSI</th></tr>';
+
+  $('#tbody').innerHTML = db.karyawan.length ? db.karyawan.map((r,i) => {
+    const h = r.hadir[p.label] || [], ok = isNamed(r);
+    return '<tr data-i="'+i+'"><td class="s1">'+(i+1)+'</td>' +
+      '<td class="s2"><input class="nm" value="'+esc(r.nama)+'" placeholder="Ketik nama…" maxlength="40" autocomplete="off" autocapitalize="characters" enterkeyhint="done" aria-label="Nama karyawan nomor '+(i+1)+'"></td>' +
+      HARI.map((_,d) => '<td class="'+(d===tc?'today':'')+'"><label class="cb"><input type="checkbox" data-d="'+d+'" '+(h[d]?'checked':'')+' '+(ok?'':'disabled')+' aria-label="'+HARI[d]+'"></label></td>').join('') +
+      '<td class="tot" id="rt'+i+'">0</td>' +
+      '<td class="act"><button class="ib" data-a="up" aria-label="Naikkan">▲</button><button class="ib" data-a="dn" aria-label="Turunkan">▼</button><button class="ib del" data-a="del" aria-label="Hapus">🗑</button></td></tr>';
+  }).join('') : '<tr><td colspan="11" class="empty">Belum ada nama. Tekan “＋ Tambah Nama Baru”.</td></tr>';
+
+  $('#tfoot').innerHTML = '<tr><td class="fl" colspan="2">TOTAL KEHADIRAN PER HARI</td>' +
+    HARI.map((_,d) => '<td id="dt'+d+'">0</td>').join('') + '<td class="g" id="gt">0</td><td class="act"></td></tr>';
+  totals();
+}
+
+// Hitung ulang total (tanpa render ulang tabel agar cepat)
+function totals(){
+  const key = db.periodeAktif, dayT = Array(7).fill(0); let grand = 0, named = 0;
+  db.karyawan.forEach((r,i) => {
+    let s = 0;
+    if (isNamed(r)) { named++; const h = r.hadir[key] || []; for (let d=0; d<7; d++) if (h[d]) { dayT[d]++; s++; } }
+    grand += s;
+    const el = document.getElementById('rt'+i); if (el) el.textContent = s;
+  });
+  dayT.forEach((v,d) => { const el = document.getElementById('dt'+d); if (el) el.textContent = v; });
+  const g = document.getElementById('gt'); if (g) g.textContent = grand;
+  $('#sNama').textContent = named; $('#sTotal').textContent = grand;
+  $('#sHari').textContent = tc >= 0 ? dayT[tc] : '–';
+}
+
+function updateBackupInfo(){
+  let v = null; try { v = localStorage.getItem(BKEY); } catch(_){}
+  $('#lastBk').textContent = v ? 'Backup terakhir: ' + v : 'Belum pernah backup!';
+  $('#note').classList.toggle('warn', !v);
+}
+
+/* ================= AKSI TABEL ================= */
+const tb = $('#tbody');
+tb.addEventListener('change', e => {            // centang kehadiran
+  const c = e.target; if (c.type !== 'checkbox') return;
+  const r = db.karyawan[+c.closest('tr').dataset.i];
+  const a = r.hadir[db.periodeAktif] || (r.hadir[db.periodeAktif] = Array(7).fill(false));
+  a[+c.dataset.d] = c.checked;
+  totals(); queueSave();
+});
+tb.addEventListener('input', e => {             // edit nama langsung di tabel
+  if (!e.target.classList.contains('nm')) return;
+  const tr = e.target.closest('tr');
+  db.karyawan[+tr.dataset.i].nama = e.target.value.toUpperCase();
+  const ok = e.target.value.trim() !== '';
+  tr.querySelectorAll('.cb input').forEach(c => c.disabled = !ok);
+  totals(); queueSave();
+});
+tb.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList.contains('nm')) e.target.blur(); });
+tb.addEventListener('click', async e => {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const i = +b.closest('tr').dataset.i, a = b.dataset.a, L = db.karyawan;
+  if (a === 'del') {
+    const n = L[i].nama.trim() || 'baris kosong nomor ' + (i+1);
+    if (!await ask('Hapus nama ini?', '“'+n+'” beserta data kehadirannya di semua periode akan dihapus.', 'Ya, hapus', true)) return;
+    L.splice(i,1); toast('Nama dihapus');
+  } else {
+    const j = a === 'up' ? i-1 : i+1; if (j < 0 || j >= L.length) return;
+    [L[i], L[j]] = [L[j], L[i]];
+  }
+  render(); queueSave();
+});
+
+function addName(){                              // tanpa batas jumlah baris
+  db.karyawan.push({nama:'', hadir:{}});
+  render(); queueSave();
+  const ins = tb.querySelectorAll('.nm'), last = ins[ins.length-1];
+  last.scrollIntoView({block:'center'}); last.focus();
+  toast('Baris ke-'+db.karyawan.length+' ditambahkan. Ketik namanya.');
+}
+$('#bAdd').onclick = addName;
+$('#bEdit').onclick = () => {
+  const on = document.body.classList.toggle('edit');
+  $('#bEdit').textContent = on ? '✔ Selesai' : '⚙️ Atur';
+  if (on) toast('Mode atur: ▲ ▼ untuk urutan, 🗑 untuk hapus');
+};
+
+/* ================= PERIODE ================= */
+const sel = $('#per'), cur = periodeSekarang();
+sel.innerHTML = PERIODS.map(p => '<option value="'+p.label+'">'+p.label+(p.label===cur?'  • minggu ini':'')+'</option>').join('');
+function gantiPeriode(label){ db.periodeAktif = label; render(); save(); }
+sel.onchange = () => gantiPeriode(sel.value);
+$('#prev').onclick = () => { const i = PERIODS.findIndex(p => p.label === db.periodeAktif); if (i > 0) gantiPeriode(PERIODS[i-1].label); };
+$('#next').onclick = () => { const i = PERIODS.findIndex(p => p.label === db.periodeAktif); if (i < PERIODS.length-1) gantiPeriode(PERIODS[i+1].label); };
+
+/* ================= BACKUP & RESTORE ================= */
+$('#bBackup').onclick = () => {
+  save();
+  download('backup_absensi_LC_Karaoke_BSC_Blondo_'+ymd(new Date())+'.json', JSON.stringify(db, null, 2), 'application/json');
+  try { localStorage.setItem(BKEY, fmtLong(new Date())); } catch(_){}
+  updateBackupInfo(); toast('Backup berhasil diunduh ✓');
+};
+$('#bRestore').onclick = () => $('#file').click();
+$('#file').onchange = e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const fr = new FileReader();
+  fr.onerror = () => toast('File tidak bisa dibaca.', 'err');
+  fr.onload = async () => {
+    let nd;
+    try { nd = clean(JSON.parse(fr.result)); }
+    catch(err) { toast('File tidak valid: ' + (err instanceof SyntaxError ? 'bukan file backup (format JSON salah).' : err.message), 'err'); return; }
+    const nm = nd.karyawan.filter(isNamed).length;
+    const pr = new Set(nd.karyawan.flatMap(r => Object.keys(r.hadir))).size;
+    if (!await ask('Pulihkan data?', 'Semua data di HP ini akan DITIMPA dengan isi file: '+nm+' nama, '+pr+' periode berisi absensi.', 'Ya, pulihkan')) return;
+    db = nd; save(); render(); toast('Data berhasil dipulihkan ✓');
+  };
+  fr.readAsText(f);
+};
+
+/* ================= LAPORAN ================= */
+function report(){                               // hanya baris yang ada namanya
+  const key = db.periodeAktif, dayT = Array(7).fill(0); let g = 0, n = 0;
+  const rows = db.karyawan.filter(isNamed).map(r => {
+    const h = r.hadir[key] || [], a = [], s = 0;
+    let sum = 0;
+    for (let d=0; d<7; d++) { const v = !!h[d]; a.push(v); if (v) { dayT[d]++; sum++; } }
+    g += sum; return {no:++n, nama:r.nama.trim(), h:a, s:sum};
+  });
+  return {rows, dayT, g};
+}
+const slug = () => curP().label.replace(/[^\w]+/g, '_');
+
+$('#bCsv').onclick = () => {
+  const p = curP(), R = report(), q = v => '"' + String(v).replace(/"/g,'""') + '"';
+  const out = [['NO','NAMA',...HARI.map((h,d) => h+' '+fmtShort(dayDate(p,d))),'TOTAL HADIR']];
+  R.rows.forEach(r => out.push([r.no, r.nama, ...r.h.map(v => v?1:0), r.s]));
+  out.push(['','TOTAL KEHADIRAN',...R.dayT,R.g]);
+  download('absensi_LC_Karaoke_BSC_Blondo_'+slug()+'.csv', '\ufeff'+out.map(r => r.map(q).join(',')).join('\r\n'), 'text/csv;charset=utf-8');
+  toast('File CSV diunduh ✓ (1 = hadir, 0 = tidak)');
+};
+
+function buildReport(){
+  const p = curP(), R = report(), now = new Date();
+  const waktu = fmtLong(now)+', pukul '+pad(now.getHours())+'.'+pad(now.getMinutes());
+  $('#rpt').innerHTML =
+    '<div class="r-head"><div class="r-logo">🎤</div><div><h2>'+esc(db.perusahaan.toUpperCase())+'</h2><p>'+esc(db.alamat)+'</p><p>Jenis usaha: Karaoke / Hiburan &nbsp;|&nbsp; Status: Karyawan Mitra</p></div></div>' +
+    '<div class="r-title">LAPORAN ABSENSI MINGGUAN KARYAWAN MITRA</div>' +
+    '<div class="r-per">Periode: <b>'+esc(p.label.replace(' - ',' – '))+'</b></div>' +
+    '<table class="r-t"><thead><tr><th>NO</th><th>NAMA</th>' +
+    HARI.map((h,d) => '<th>'+h.toUpperCase()+'<small>'+fmtShort(dayDate(p,d))+'</small></th>').join('') + '<th>TOTAL HADIR</th></tr></thead><tbody>' +
+    R.rows.map(r => '<tr><td>'+r.no+'</td><td class="n">'+esc(r.nama)+'</td>' + r.h.map(v => '<td class="ck">'+(v?'✓':'')+'</td>').join('') + '<td><b>'+r.s+'</b></td></tr>').join('') +
+    '</tbody><tfoot><tr><td colspan="2" style="text-align:left">TOTAL KEHADIRAN PER HARI</td>' + R.dayT.map(v => '<td>'+v+'</td>').join('') + '<td>'+R.g+'</td></tr></tfoot></table>' +
+    '<div class="r-gt">Grand Total Kehadiran: <b>'+R.g+'</b> &nbsp;|&nbsp; Jumlah Karyawan Mitra: <b>'+R.rows.length+'</b></div>' +
+    '<div class="sign"><div>Dibuat oleh,<i></i>(Administrasi)</div><div>Mengetahui,<i></i>(Supervisor / Manajer)</div></div>' +
+    '<div class="r-foot">Dicetak pada '+waktu+' — LC Karaoke BSC Blondo</div>';
+  return R;
+}
+
+$('#bPdf').onclick = async () => {
+  if (typeof html2pdf === 'undefined') { toast('Library PDF belum termuat. Aktifkan internet lalu muat ulang, atau pakai tombol Cetak → Simpan sebagai PDF.', 'err'); return; }
+  buildReport(); toast('Membuat PDF, mohon tunggu…');
+  try {
+    await html2pdf().set({
+      margin:[8,8,8,8], filename:'Laporan_Absensi_LC_Karaoke_BSC_Blondo_'+slug()+'.pdf',
+      image:{type:'jpeg', quality:.95},
+      html2canvas:{scale:2, useCORS:true, scrollX:0, scrollY:0, windowWidth:1100},
+      jsPDF:{unit:'mm', format:'a4', orientation:'landscape'},
+      pagebreak:{mode:['css','legacy'], avoid:['tr','.sign']}
+    }).from($('#rpt')).save();
+    toast('PDF berhasil dibuat ✓');
+  } catch(e) { console.error(e); toast('Gagal membuat PDF. Coba tombol Cetak / Print.', 'err'); }
+};
+$('#bPrint').onclick = () => { buildReport(); setTimeout(() => window.print(), 100); };
+
+/* ================= MULAI ================= */
+render(); updateBackupInfo();
+try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch(_){}
+})();
+</script>
+</body>
+</html>
